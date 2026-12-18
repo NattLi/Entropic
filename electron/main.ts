@@ -3,6 +3,7 @@ const path = require('path')
 const { spawn, execFile } = require('child_process')
 const fs = require('fs')
 const os = require('os')
+const { randomUUID } = require('crypto')
 
 process.env.DIST = path.join(__dirname, '../dist')
 process.env.PUBLIC = app.isPackaged ? process.env.DIST : path.join(process.env.DIST, '../public')
@@ -850,25 +851,24 @@ ipcMain.handle('delete-sketch', async (event, id) => {
 
         // 软删除：移动到回收站
         const binPath = ensureBinExists()
-        const destPath = path.join(binPath, id)
-
-        // 如果回收站已有同名项目，先删除旧的
-        if (fs.existsSync(destPath)) {
-            fs.rmSync(destPath, { recursive: true, force: true })
-        }
+        const binMeta = readBinMetadata()
+        const binId = randomUUID()
+        const storedName = `sketch-${binId}`
+        const destPath = path.join(binPath, storedName)
 
         // 移动到回收站
         fs.renameSync(sketchDir, destPath)
 
         // 记录到回收站元数据
-        const meta = readBinMetadata()
-        meta.items.push({
-            id: id,
+        binMeta.items.push({
+            id: binId,
+            originalId: id,
+            storedName,
             type: 'sketch',
             name: id,
             deletedAt: Date.now()
         })
-        writeBinMetadata(meta)
+        writeBinMetadata(binMeta)
 
         return { success: true }
     } catch (error: any) {
@@ -965,9 +965,9 @@ ipcMain.handle('stage-variant', async (event, sketchId, name) => {
             meta = JSON.parse(fs.readFileSync(metaFile, 'utf-8'))
         }
 
-        // 生成新 ID
+        // UUID keeps variant files distinct even after older variants are deleted.
         const nextNum = meta.variants.length + 1
-        const variantId = `v${nextNum}`
+        const variantId = `v${randomUUID().replace(/-/g, '')}`
 
         // 生成时间戳 mmdd_HHmmss
         const now = new Date()
@@ -1065,7 +1065,10 @@ ipcMain.handle('delete-variant', async (event, sketchId, variantId) => {
 
         // 软删除：移动到回收站
         const binPath = ensureBinExists()
-        const destFile = path.join(binPath, `${sketchId}_${variantId}.pde`)
+        const binMeta = readBinMetadata()
+        const binId = randomUUID()
+        const storedName = `variant-${binId}.pde`
+        const destFile = path.join(binPath, storedName)
 
         // 移动文件到回收站
         fs.renameSync(variantFile, destFile)
@@ -1078,9 +1081,10 @@ ipcMain.handle('delete-variant', async (event, sketchId, variantId) => {
         }
 
         // 记录到回收站元数据
-        const binMeta = readBinMetadata()
         binMeta.items.push({
-            id: variantId,
+            id: binId,
+            originalId: variantId,
+            storedName,
             type: 'variant',
             name: variantName,
             sketchId: sketchId,
@@ -1206,11 +1210,11 @@ function ensureBinExists() {
 function readBinMetadata() {
     const binPath = ensureBinExists()
     const metaFile = path.join(binPath, 'metadata.json')
-    try {
-        return JSON.parse(fs.readFileSync(metaFile, 'utf-8'))
-    } catch {
-        return { items: [] }
+    const meta = JSON.parse(fs.readFileSync(metaFile, 'utf-8'))
+    if (!meta || !Array.isArray(meta.items)) {
+        throw new Error('Invalid bin metadata')
     }
+    return meta
 }
 
 /**
@@ -1219,7 +1223,20 @@ function readBinMetadata() {
 function writeBinMetadata(meta: any) {
     const binPath = ensureBinExists()
     const metaFile = path.join(binPath, 'metadata.json')
-    fs.writeFileSync(metaFile, JSON.stringify(meta, null, 2))
+    const tempFile = path.join(binPath, `metadata-${randomUUID()}.tmp`)
+    fs.writeFileSync(tempFile, JSON.stringify(meta, null, 2))
+    fs.renameSync(tempFile, metaFile)
+}
+
+function getBinItemPath(binPath: string, item: any) {
+    const storedName = item.storedName || (item.type === 'sketch'
+        ? item.id
+        : `${item.sketchId}_${item.id}.pde`)
+    if (typeof storedName !== 'string' || storedName === '.' || storedName === '..' ||
+        storedName !== path.basename(storedName) || storedName.includes('\\')) {
+        throw new Error('Invalid bin item path')
+    }
+    return path.join(binPath, storedName)
 }
 
 /**
@@ -1238,7 +1255,7 @@ function cleanExpiredBinItems() {
 
         // 删除过期项目的文件
         for (const item of expiredItems) {
-            const itemPath = path.join(binPath, item.id)
+            const itemPath = getBinItemPath(binPath, item)
             if (fs.existsSync(itemPath)) {
                 fs.rmSync(itemPath, { recursive: true, force: true })
             }
@@ -1279,19 +1296,20 @@ ipcMain.handle('restore-bin-item', async (event, itemId: string, itemType: strin
 
         if (itemType === 'sketch') {
             // 恢复 Sketch：从 .bin/ 移动回 sketches/
-            const srcPath = path.join(binPath, itemId)
-            const destPath = path.join(sketchbookPath, itemId)
+            const originalId = item.originalId || item.id
+            const srcPath = getBinItemPath(binPath, item)
+            const destPath = path.join(sketchbookPath, originalId)
 
             if (fs.existsSync(destPath)) {
                 return { success: false, error: 'A sketch with this name already exists' }
             }
 
-            if (fs.existsSync(srcPath)) {
-                fs.renameSync(srcPath, destPath)
-            }
+            if (!fs.existsSync(srcPath)) return { success: false, error: 'Bin file not found' }
+            fs.renameSync(srcPath, destPath)
         } else if (itemType === 'variant') {
             // 恢复 Variant：从 .bin/ 移动回原 sketch 的 .variants/
             const sketchId = item.sketchId
+            const originalId = item.originalId || item.id
             const sketchDir = path.join(sketchbookPath, sketchId)
 
             if (!fs.existsSync(sketchDir)) {
@@ -1303,12 +1321,12 @@ ipcMain.handle('restore-bin-item', async (event, itemId: string, itemType: strin
                 fs.mkdirSync(variantsDir, { recursive: true })
             }
 
-            const srcFile = path.join(binPath, `${sketchId}_${itemId}.pde`)
-            const destFile = path.join(variantsDir, `${itemId}.pde`)
+            const srcFile = getBinItemPath(binPath, item)
+            const destFile = path.join(variantsDir, `${originalId}.pde`)
 
-            if (fs.existsSync(srcFile)) {
-                fs.renameSync(srcFile, destFile)
-            }
+            if (fs.existsSync(destFile)) return { success: false, error: 'Variant already exists' }
+            if (!fs.existsSync(srcFile)) return { success: false, error: 'Bin file not found' }
+            fs.renameSync(srcFile, destFile)
 
             // 恢复 variant 元数据
             const variantMetaFile = path.join(sketchDir, '.variants.json')
@@ -1317,7 +1335,7 @@ ipcMain.handle('restore-bin-item', async (event, itemId: string, itemType: strin
                 variantMeta = JSON.parse(fs.readFileSync(variantMetaFile, 'utf-8'))
             }
             variantMeta.variants.push({
-                id: itemId,
+                id: originalId,
                 name: item.name,
                 timestamp: item.originalTimestamp || Date.now()
             })
@@ -1347,12 +1365,12 @@ ipcMain.handle('permanent-delete-bin-item', async (event, itemId: string, itemTy
 
         // 删除文件
         if (itemType === 'sketch') {
-            const itemPath = path.join(binPath, itemId)
+            const itemPath = getBinItemPath(binPath, item)
             if (fs.existsSync(itemPath)) {
                 fs.rmSync(itemPath, { recursive: true, force: true })
             }
         } else if (itemType === 'variant') {
-            const srcFile = path.join(binPath, `${item.sketchId}_${itemId}.pde`)
+            const srcFile = getBinItemPath(binPath, item)
             if (fs.existsSync(srcFile)) {
                 fs.unlinkSync(srcFile)
             }
@@ -1377,12 +1395,12 @@ ipcMain.handle('empty-bin', async () => {
         // 删除所有文件
         for (const item of meta.items) {
             if (item.type === 'sketch') {
-                const itemPath = path.join(binPath, item.id)
+                const itemPath = getBinItemPath(binPath, item)
                 if (fs.existsSync(itemPath)) {
                     fs.rmSync(itemPath, { recursive: true, force: true })
                 }
             } else if (item.type === 'variant') {
-                const srcFile = path.join(binPath, `${item.sketchId}_${item.id}.pde`)
+                const srcFile = getBinItemPath(binPath, item)
                 if (fs.existsSync(srcFile)) {
                     fs.unlinkSync(srcFile)
                 }

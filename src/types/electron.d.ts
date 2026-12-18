@@ -9,6 +9,14 @@ declare global {
         updatedAt: number;
     }
 
+    interface BinItem {
+        id: string;
+        type: 'sketch' | 'variant';
+        name: string;
+        sketchId?: string;
+        deletedAt: number;
+    }
+
     interface Window {
         processingAPI: {
             checkInstalled: () => Promise<{ installed: boolean; path?: string; error?: string }>
@@ -36,6 +44,16 @@ declare global {
             renameVariant: (sketchId: string, variantId?: string, newName?: string) => Promise<{ success: boolean; error?: string }>
             restoreVariant: (sketchId: string, variantId: string) => Promise<{ success: boolean; error?: string }>
             showItemInFolder: (sketchId: string, itemId?: string) => Promise<{ success: boolean; error?: string }>
+
+            // Recycle bin
+            getBinItems: () => Promise<{ success: boolean; items: BinItem[]; error?: string }>
+            restoreBinItem: (id: string, type: BinItem['type']) => Promise<{ success: boolean; error?: string }>
+            permanentDeleteBinItem: (id: string, type: BinItem['type']) => Promise<{ success: boolean; error?: string }>
+            emptyBin: () => Promise<{ success: boolean; error?: string }>
+
+            // Starred sketches
+            getStarredSketches: () => Promise<{ success: boolean; starred: string[]; error?: string }>
+            toggleStarSketch: (sketchId: string) => Promise<{ success: boolean; starred: string[]; isStarred: boolean; error?: string }>
         }
     }
 }

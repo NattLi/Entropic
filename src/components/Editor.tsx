@@ -1,6 +1,17 @@
 import { forwardRef, useImperativeHandle, useRef } from 'react'
-import MonacoEditor from '@monaco-editor/react'
+import MonacoEditor, { loader } from '@monaco-editor/react'
+import * as monaco from 'monaco-editor/esm/vs/editor/editor.api.js'
+import EditorWorker from 'monaco-editor/esm/vs/editor/editor.worker?worker'
+import 'monaco-editor/esm/vs/basic-languages/java/java.contribution.js'
 import './Editor.css'
+
+// Serve Monaco and its Java editor worker from the application bundle.
+Object.assign(self, {
+    MonacoEnvironment: {
+        getWorker: () => new EditorWorker(),
+    },
+})
+loader.config({ monaco })
 
 // 默认的 Processing 代码模板
 const DEFAULT_CODE = `// 欢迎来到创意编程的世界！

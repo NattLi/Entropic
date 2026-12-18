@@ -7,12 +7,16 @@
     "main": "dist-electron/main.js",
     "scripts": {
         "dev": "vite",
-        "build": "tsc && vite build && electron-builder",
+        "typecheck:renderer": "tsc --noEmit",
+        "test:bin": "node --test tests/bin.test.cjs",
+        "build:app": "npm run typecheck:renderer && vite build",
+        "build": "npm run build:app && electron-builder",
         "preview": "vite preview",
-        "electron:dev": "concurrently \"vite\" \"wait-on http://localhost:5173 && electron .\"",
+        "electron:dev": "npm run dev",
         "electron:build": "vite build && electron-builder"
     },
     "dependencies": {
+        "monaco-editor": "^0.55.1",
         "react": "^18.2.0",
         "react-dom": "^18.2.0",
         "serialport": "^13.0.0"
