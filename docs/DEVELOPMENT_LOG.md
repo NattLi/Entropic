@@ -16,10 +16,12 @@
 | 复查新建文档、修正状态页的提交表述、补充本日志和文档索引 | 避免本次文档提交后把旧代码提交误写为最新提交；记录自检结果。 |
 | `git add` 后接暂存区检查，首次尝试 | 退出码 128：沙箱禁止创建 `.git/index.lock`。文件改动仍在工作区；需通过已授权的 Git 写入权限重试。 |
 | 使用 Git 写入权限重试 `git add`、`git diff --cached --check`、`git diff --cached --stat`、`git status --short --branch` | 退出码 0；暂存区空白符检查通过，10 个文档文件已暂存。本条日志补录后需再次暂存。 |
+| 再次 `git add docs/DEVELOPMENT_LOG.md`、`git diff --cached --check`、`git commit -m "docs: establish development logging and project status"` | 退出码 0；暂存区空白符检查通过，生成提交 `3e8aee0`，共 10 个文档文件。 |
+| `git push origin master` | 退出码 0；远端从 `e04a7da` 更新到 `3e8aee0`。 |
 
 本次未运行应用，也未改动用户作品。当前状态页中的运行与打包结果来自前两次已完成的测试。文档变更详情见 [重要文档修订记录](DOCUMENT_CHANGELOG.md)。
 
-本次仅修改文档，无应用产物。最终 Git 状态与提交结果以本次提交历史为准。下一项开发任务见 [当前状态](PROJECT_STATUS.md)。
+本次仅修改文档，无应用产物。本条是对提交与推送结果的收尾补录。下一项开发任务见 [当前状态](PROJECT_STATUS.md)。
 
 ## 2026-12-18 11:31–11:41 CST，恢复 Processing 运行并打包 macOS 资源
 
