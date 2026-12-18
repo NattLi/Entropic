@@ -1,5 +1,7 @@
 # Entropic 开发重启计划（2026-12-18）
 
+当前进度与下一项任务以[项目状态](PROJECT_STATUS.md)为准，执行记录见[开发日志](DEVELOPMENT_LOG.md)。本文件保留重启时的基线和阶段计划。
+
 ## 结论与目标
 
 以当前的 **Processing 桌面 IDE** 为重启对象，先交付能在新机器上安装、离线编辑并稳定运行基础 Sketch 的公开测试版。2026-01-31 后仓库没有新提交；现有代码有可复用的 Sketchbook、变体、回收站、串口界面，但还不到可以按 README 所述“下载即用”的发布状态。`Entropic Flow`（无限画布/WebGPU）与官网设计文档是另一个更大的产品方向，本轮不作为桌面 IDE 的验收范围。
@@ -98,3 +100,10 @@
 - [Processing `size()` 参考](https://processing.org/reference/size_)：需要验证 `settings()` 与旧式 `setup()` 写法的实际兼容。
 - [Electron 安全清单](https://www.electronjs.org/docs/latest/tutorial/security/) 与 [原生 Node 模块说明](https://www.electronjs.org/docs/latest/tutorial/using-native-node-modules/)。
 - [electron-builder 应用内容说明](https://www.electron.build/docs/contents/)：`extraResources` 与 `process.resourcesPath` 的关系。该网页当前默认展示下一版文档，实施时应以采用的稳定版配置文档为准。
+
+## 文档修订记录
+
+| 日期 | 修改 |
+| --- | --- |
+| 2026-12-18 | 建立重启基线、阶段任务和验证条件，随后补入当前开发结果。 |
+| 2026-12-18 | 增加项目状态入口，明确本文件包含历史基线。详细改动见 [重要文档修订记录](DOCUMENT_CHANGELOG.md)。 |

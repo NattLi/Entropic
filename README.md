@@ -1,5 +1,7 @@
 # ✨ Entropic
 
+> Development status and verified checks are in [Project Status](docs/PROJECT_STATUS.md). See the [Development Log](docs/DEVELOPMENT_LOG.md) for commands, results, and the next task.
+
 <div align="center">
 
 ### A modern alternative to Processing IDE
@@ -212,6 +214,8 @@ Made with ❤️ for artists and designers
 
 # ✨ Entropic
 
+> 当前已验证结果、限制和下一项任务见[项目状态](docs/PROJECT_STATUS.md)。执行命令与结果见[开发日志](docs/DEVELOPMENT_LOG.md)。
+
 <div align="center">
 
 ### A modern alternative to Processing IDE
@@ -413,3 +417,9 @@ Made with ❤️ for artists and designers
 [开始使用](#-下载) · [报告问题](https://github.com/NattLi/Entropic/issues)
 
 </div>
+
+## 文档修订记录
+
+| 日期 | 修改 |
+| --- | --- |
+| 2026-12-18 | 增加当前项目状态和开发日志入口。详细记录见 [重要文档修订记录](docs/DOCUMENT_CHANGELOG.md)。 |

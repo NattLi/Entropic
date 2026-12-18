@@ -1,5 +1,7 @@
 # Entropic - 项目规划文档
 
+> 本文档保留早期产品规划。当前开发进度和下一项任务见 [PROJECT_STATUS.md](PROJECT_STATUS.md)。
+
 ## 📋 项目概述
 
 ### 项目愿景

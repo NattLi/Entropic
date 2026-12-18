@@ -5,6 +5,26 @@ All notable changes to Entropic will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## Unreleased
+
+### Added
+- Local Monaco editor assets and worker for offline packaging.
+- macOS runtime preparation from an installed Processing.app, including JDK and Processing JARs in the application directory.
+- Isolated tests for Sketchbook bin operations and Processing run/stop with system and bundled runtimes.
+- Project status, development log, document revision log, and repository logging rules.
+
+### Fixed
+- Type declarations for starred sketches and the recycle bin so the renderer build passes.
+- Recycle bin collisions when deleting sketches or variants with reused names.
+- Recovery of legacy bin entries and cleanup of expired legacy variant files.
+- PDE conversion of common `size()` and `fullScreen()` calls from `setup()` into `settings()` for direct Java execution.
+
+### Changed
+- Clear build commands and a single Electron development entry point.
+- Bin metadata writes now use a temporary file, and invalid metadata is reported without replacing it.
+
+These changes are committed on `master`. No new release version or installer has been published.
+
 ## [0.6.0] - 2026-01-31
 
 ### Added

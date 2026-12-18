@@ -1,5 +1,7 @@
 # 🔄 Entropic - Session Handover
 
+> 本文档记录 2026-01-31 时的交接状态。当前进度和下一项任务见 [PROJECT_STATUS.md](PROJECT_STATUS.md)。
+
 > **项目名称**: Entropic (Entropy + Picture)  
 > **定位**: A modern alternative to Processing IDE  
 > **目标用户**: 设计师和艺术家（非程序员）  
