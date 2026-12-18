@@ -1,48 +1,7 @@
-# Processing 资源复制指南
+# Processing 运行资源
 
-由于 Processing 安装结构可能不同，请手动复制以下文件：
+macOS 构建使用本机安装的 Processing.app 准备 Java 和 Processing JAR。运行 `npm run build` 时，`scripts/prepare-runtime.cjs` 会自动复制资源到 `resources/jdk/mac/` 和 `resources/processing/`，然后由 electron-builder 放入应用包。生成文件不提交到 Git。
 
-## Windows 平台（当前）
+默认源路径为 `/Applications/Processing.app`。如果安装在其他位置，可以设置 `ENTROPIC_PROCESSING_APP` 为应用路径，再运行 `npm run prepare:runtime`。
 
-### 1. 复制 JDK
-```powershell
-# 复制整个 JDK 到 resources
-xcopy "C:\Program Files\Processing\runtime" "C:\Users\Natt\Desktop\ProcessingIDE\resources\jdk\win\" /E /I /Y
-```
-
-### 2. 查找并复制 Processing 核心 JAR
-
-运行以下命令找到所有 JAR 文件：
-```powershell
-Get-ChildItem "C:\Program Files\Processing" -Recurse -Filter "*.jar" | Select-Object FullName
-```
-
-**必需的 JAR 文件**（复制到 `resources/processing/`）：
-- `core.jar` - Processing 核心 API
-- `pde.jar` - Processing 开发环境库  
-- `gluegen-rt.jar` - OpenGL 运行时
-- `jogl-all.jar` - OpenGL 库
-- `gluegen-rt-natives-windows-amd64.jar` - Windows native 库
-- `jogl-all-natives-windows-amd64.jar` - Windows OpenGL native
-
-## macOS 平台（未来）
-
-从 Processing.app 复制：
-```bash
-cp -R /Applications/Processing.app/Contents/PlugIns/jdk* resources/jdk/mac/
-cp /Applications/Processing.app/Contents/Java/core/library/*.jar resources/processing/
-```
-
-## Linux 平台（未来）
-
-从 Processing 安装目录复制类似文件。
-
----
-
-## 快捷方式
-
-如果上面太复杂，简单做法：
-
-1. **先不复制**，让代码回退到查找系统 Processing
-2. **打包时再处理**跨平台资源
-3. **开发阶段**使用系统 Processing（fallback 机制）
+当前流程已在 macOS Apple Silicon 与 Processing 4.5.8 上验证，应用包包含 Java 编译器和 129 个 Processing 应用根目录中的 JAR。Windows 资源准备和跨平台安装包仍需实现。`setup-resources.ps1` 是旧的 Processing 4.3 脚本，尚未适配当前版本。

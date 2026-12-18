@@ -34,6 +34,7 @@ desktop.ini
 # Resources (large files excluded from git)
 resources/jdk/**/*
 resources/processing/*.jar
+resources/processing/.entropic-runtime-source.json
 
 # But keep structure files
 !resources/README.md

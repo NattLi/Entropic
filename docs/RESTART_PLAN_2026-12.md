@@ -18,9 +18,9 @@
 
 | 优先级 | 发现 | 依据与影响 |
 | --- | --- | --- |
-| P0 | 发布链条未完成 | `package.json` 仍为 `0.5.1`，日志称 `0.6.0`。类型错误已修复，macOS `dir` 打包已通过，但产物仍缺少运行资源，也不是交接文档承诺的安装包。 |
-| P0 | 运行时资源不完整 | `electron/main.ts` 的已打包路径依赖 `process.resourcesPath`，但 `package.json` 未配置运行时 `extraResources`，仓库也无 JDK/JAR。Monaco 已改为本地打包，断网桌面实测仍待完成。 |
-| P0 | PDE 执行兼容性未证实 | `convertPdeToJava()` 用正则修改源码，并无 Processing 官方预处理器。它把默认 `size(800, 600)` 放到生成的 `settings()`，同时保留示例 `setup()` 中的 `size()`；默认示例虽能编译，运行行为仍需核对。README 示例、导入、注释、方法签名及复杂 Sketch 也需要样例测试。 |
+| P0 | 发布链条未完成 | `package.json` 仍为 `0.5.1`，日志称 `0.6.0`。macOS `dir` 打包已通过并带入运行资源，但产物尚未签名，也不是交接文档承诺的安装包。 |
+| P0 | 跨平台运行时未完成 | macOS Apple Silicon 包已带入 JDK 和 Processing JAR，隔离运行测试通过。Windows 资源准备、真实桌面界面和干净机器测试尚未完成。 |
+| P0 | PDE 执行兼容性仍需扩展 | `convertPdeToJava()` 用正则修改源码，并无 Processing 官方预处理器。已修复常见的 `setup()` 中 `size()` 问题，默认与 README 示例可运行。动态尺寸、其他导入和复杂 Sketch 仍需覆盖。 |
 | P0 | 作品数据有可复现的设计风险 | 新变体 ID 为 `meta.variants.length + 1`，删除后再创建可能撞名；删除 Sketch 时回收站同名目录先被永久删掉；启动清理过期变体时按 `item.id` 找路径，但变体实际文件名是 `${sketchId}_${variantId}.pde`。多处 IPC 将客户端传入的 ID 直接拼进文件路径，缺少统一校验。修复前先备份已有 Sketchbook。 |
 | P1 | 串口和进程生命周期需要收紧 | “扫描所有端口”逐个以 9600 波特率打开设备，不适合作为无提示的默认动作。`serialport` 是原生模块，需要在目标 Electron 版本与平台上验证重建和打包。运行中的 Java 进程、编译进程及串口关闭后的状态需要实测。 |
 | P1 | 依赖管理和桌面安全不足 | `check-library` 只做文件名猜测，Install 实际打开资源目录；打包后该目录通常不应作为用户写入位置。已有 `contextIsolation` 与 `nodeIntegration: false`，但没有统一校验 IPC sender/参数、限制导航/新窗口及明确 CSP。 |
@@ -36,6 +36,7 @@
 - `npm run build:app` 通过。`npm run build` 在开放下载权限后通过，得到约 230 MB 的 `release/mac-arm64/Entropic.app`。该应用未签名。包内没有 JDK 和 Processing JAR，尚未在干净账户或另一台电脑运行。
 - Monaco 已改为随应用打包，包含 Java 语言支持和本地编辑器 worker。锁文件已加入直接依赖，重新运行 `npm ci` 与 `npm run build` 均通过。构建文件中的 worker 地址为本地相对路径。`@monaco-editor/loader` 的默认 CDN 字符串仍存在于依赖代码中，应用启动时由 `loader.config({ monaco })` 覆盖。离线打开编辑器的桌面实测仍待完成。
 - Sketch 和变体删除现在使用独立的回收站文件名，恢复时保留原始 ID。新变体 ID 不再因删除旧变体而复用。旧回收站记录仍按原文件名读取，过期清理使用相同的路径规则。损坏的回收站元数据会报错，元数据写入改为同目录临时文件替换。`npm run test:bin` 在临时目录验证了重复删除、恢复、旧文件清理和损坏元数据，`npm run build:app` 通过。尚未对真实旧 Sketchbook 执行迁移或桌面操作。
+- Processing 4.5.8 的真实运行测试复现了 `size()` 在 `setup()` 中触发的异常，现已把常见的 `size()`/`fullScreen()` 调用移到生成的 `settings()`。默认示例、README 示例、持续运行后的 Stop 均在隔离目录通过。macOS 构建已复制本机 Processing.app 的 JDK 和 129 个 JAR 到应用资源目录，并用包内资源重新跑过相同测试。当前应用约 687 MB，尚未签名或在干净机器上安装。
 
 ## 工作顺序与完成标准
 

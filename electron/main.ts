@@ -201,6 +201,26 @@ function convertPdeToJava(pdeCode, className) {
     // 从源代码中移除 import 语句，只保留主体
     let codeBody = pdeCode.replace(importRegex, '')
 
+    // Processing's PDE preprocessor moves the first size()/fullScreen() call
+    // from setup() into settings(). Direct Java subclasses must do this here.
+    const setupStart = /\bvoid\s+setup\s*\(\s*\)\s*\{/.exec(codeBody)
+    let setupSizing = null
+    if (setupStart) {
+        const bodyStart = setupStart.index + setupStart[0].length
+        const setupBody = codeBody.slice(bodyStart)
+        const sizing = /^((?:\s|\/\/[^\n]*\n|\/\*[\s\S]*?\*\/)*)((?:size|fullScreen)\s*\([\s\S]*?\)\s*;)/.exec(setupBody)
+        if (sizing) {
+            setupSizing = sizing[2]
+            const statementStart = bodyStart + sizing[1].length
+            codeBody = codeBody.slice(0, statementStart) + codeBody.slice(statementStart + setupSizing.length)
+        }
+    }
+
+    const hasSettings = /void\s+settings\s*\(/.test(codeBody)
+    if (hasSettings && setupSizing) {
+        throw new Error('Move size() or fullScreen() from setup() into settings()')
+    }
+
     // 步骤2: 给所有 void 方法添加 public 修饰符
     let processedBody = codeBody.replace(/^(\s*)void\s+/gm, '$1public void ')
 
@@ -212,7 +232,6 @@ function convertPdeToJava(pdeCode, className) {
     // 检查是否已经有 setup/draw/settings 函数
     const hasSetup = /void\s+setup\s*\(/.test(codeBody)
     const hasDraw = /void\s+draw\s*\(/.test(codeBody)
-    const hasSettings = /void\s+settings\s*\(/.test(codeBody)
 
     // 步骤4: 构建完整的 Java 类
     let javaCode = `import processing.core.*;
@@ -228,11 +247,11 @@ public class ${className} extends PApplet {
 ${indentedCode}
 `
 
-    // Processing 4.x 要求 size() 必须在 settings() 中
+    // Java subclasses require window sizing inside settings().
     if (!hasSettings) {
         javaCode += `
   public void settings() {
-    size(800, 600);
+    ${setupSizing || 'size(800, 600);'}
   }
 `
     }

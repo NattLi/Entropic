@@ -9,11 +9,13 @@
         "dev": "vite",
         "typecheck:renderer": "tsc --noEmit",
         "test:bin": "node --test tests/bin.test.cjs",
+        "test:runtime": "node --test tests/runtime.test.cjs",
         "build:app": "npm run typecheck:renderer && vite build",
-        "build": "npm run build:app && electron-builder",
+        "prepare:runtime": "node scripts/prepare-runtime.cjs",
+        "build": "npm run build:app && npm run prepare:runtime && electron-builder",
         "preview": "vite preview",
         "electron:dev": "npm run dev",
-        "electron:build": "vite build && electron-builder"
+        "electron:build": "npm run build"
     },
     "dependencies": {
         "monaco-editor": "^0.55.1",
@@ -52,7 +54,11 @@
         },
         "mac": {
             "target": "dir",
-            "artifactName": "${productName}-Mac-${version}.${ext}"
+            "artifactName": "${productName}-Mac-${version}.${ext}",
+            "extraResources": [
+                { "from": "resources/jdk/mac", "to": "jdk/mac" },
+                { "from": "resources/processing", "to": "processing", "filter": ["*.jar"] }
+            ]
         }
     }
 }
